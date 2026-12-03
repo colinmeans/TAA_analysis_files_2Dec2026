@@ -7,6 +7,17 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
+# Values are (production, degradation, elastin, workbook source).
+WORKBOOK_FALLBACKS = {
+    'TAA_aneurysm_169_v3_erica': (0.74, 0.43, 0.62, 'All Runs.xlsx / Sheet2 / row 4'),
+    'TAA_aneurysm_170_v3_pete': (0.81, 0.72, 0.73, 'All Runs.xlsx / Sheet2 / row 6'),
+    'TAA_aneurysm_172_v2_pete': (0.8, 0.52, 0.51, 'All Runs.xlsx / Sheet2 / row 9'),
+    'TAA_aneurysm_175_colin_v4': (0.67, 0.15, 0.65, 'All Runs.xlsx / Sheet2 / row 10'),
+    'TAA_aneurysm_211_erica': (0.74, 0.44, 0.49, 'All Runs.xlsx / Sheet2 / row 11'),
+    'TAA_aneurysm_216_colin_v3': (0.77, 0.47, 0.54, 'All Runs.xlsx / Sheet2 / row 13'),
+    'TAA_rerun_91': (0.75, 0.67, 0.31, 'All Runs.xlsx / New All Runs / row 40'),
+}
+
 def coefficient(root,tag):
     nodes=root.findall('.//material/'+tag)
     if len(nodes)!=1:raise ValueError(f'Expected one {tag}')
@@ -25,9 +36,17 @@ def inspect(folder,apex_stride=1,spreadsheet_stride=20,mode='both'):
     feb=folder/(stem+'.feb')
     if not feb.exists():
         candidates=list(folder.glob('*.feb'))
-        if len(candidates)!=1:raise ValueError('Cannot uniquely choose FEB file')
-        feb=candidates[0]
-    root=ET.parse(feb).getroot()
+        feb = candidates[0] if len(candidates) == 1 else None
+    if feb is not None:
+        root = ET.parse(feb).getroot()
+        kp = coefficient(root, 'production_mechanosensitivity_injury_val')
+        kd = coefficient(root, 'degradation_mechanosensitivity_injury_val')
+        ke = coefficient(root, 'elastin_injury_val')
+        source = str(feb)
+    elif folder.name in WORKBOOK_FALLBACKS:
+        kp, kd, ke, source = WORKBOOK_FALLBACKS[folder.name]
+    else:
+        raise ValueError('Cannot uniquely choose FEB file')
     config_path = folder / 'configuration.txt'
     try:
         config_text = config_path.read_text()
@@ -46,10 +65,8 @@ def inspect(folder,apex_stride=1,spreadsheet_stride=20,mode='both'):
         if not sheet_steps:raise ValueError('No spreadsheet snapshots at selected steps')
         names=[f'{(n-1)*dt:04.0f}' for n in sheet_steps]
         if len(set(names))!=len(names):raise ValueError('Original rounded spreadsheet filenames would collide')
-    return dict(folder=str(folder),feb=str(feb),prefix=stem+'.',ts=dt,ts_source=ts_source,apex_stride=apex_stride,spreadsheet_stride=spreadsheet_stride,
-                kp_val=coefficient(root,'production_mechanosensitivity_injury_val'),
-                kd_val=coefficient(root,'degradation_mechanosensitivity_injury_val'),
-                ke_val=coefficient(root,'elastin_injury_val'),apex_steps=apex_steps,spreadsheet_steps=sheet_steps)
+    return dict(folder=str(folder),feb=str(feb) if feb is not None else None,prefix=stem+'.',ts=dt,ts_source=ts_source,apex_stride=apex_stride,spreadsheet_stride=spreadsheet_stride,
+                kp_val=kp, kd_val=kd, ke_val=ke, injury_source=source, apex_steps=apex_steps,spreadsheet_steps=sheet_steps)
 
 def main(default='both'):
     p=argparse.ArgumentParser(description=__doc__)
