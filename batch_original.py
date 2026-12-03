@@ -28,7 +28,15 @@ def inspect(folder,apex_stride=1,spreadsheet_stride=20,mode='both'):
         if len(candidates)!=1:raise ValueError('Cannot uniquely choose FEB file')
         feb=candidates[0]
     root=ET.parse(feb).getroot()
-    dt=float((folder/'configuration.txt').read_text().split()[0])
+    config_path = folder / 'configuration.txt'
+    try:
+        config_text = config_path.read_text()
+    except FileNotFoundError:
+        dt = 0.5
+        ts_source = 'default (configuration.txt missing)'
+    else:
+        dt = float(config_text.split()[0])
+        ts_source = 'configuration.txt'
     if not math.isfinite(dt) or dt<=0:raise ValueError('Invalid configuration timestep')
     apex_steps=list(range(1,max(steps)+1,apex_stride))
     sheet_steps=sorted(n for n in steps if n>=1 and (n-1)%spreadsheet_stride==0)
@@ -38,7 +46,7 @@ def inspect(folder,apex_stride=1,spreadsheet_stride=20,mode='both'):
         if not sheet_steps:raise ValueError('No spreadsheet snapshots at selected steps')
         names=[f'{(n-1)*dt:04.0f}' for n in sheet_steps]
         if len(set(names))!=len(names):raise ValueError('Original rounded spreadsheet filenames would collide')
-    return dict(folder=str(folder),feb=str(feb),prefix=stem+'.',ts=dt,apex_stride=apex_stride,spreadsheet_stride=spreadsheet_stride,
+    return dict(folder=str(folder),feb=str(feb),prefix=stem+'.',ts=dt,ts_source=ts_source,apex_stride=apex_stride,spreadsheet_stride=spreadsheet_stride,
                 kp_val=coefficient(root,'production_mechanosensitivity_injury_val'),
                 kd_val=coefficient(root,'degradation_mechanosensitivity_injury_val'),
                 ke_val=coefficient(root,'elastin_injury_val'),apex_steps=apex_steps,spreadsheet_steps=sheet_steps)
