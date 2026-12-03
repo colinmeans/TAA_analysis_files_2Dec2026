@@ -1,0 +1,124 @@
+--- ORIGINAL/make_spreadsheet_cwm2.py
++++ BATCH/make_spreadsheet_cwm2.py
+@@ -7,48 +7,17 @@
+ import re
+ 
+ # ---- Function Definition ----
+-def plot_data_over_time(vtk_files_path, kp_val, kd_val, ke_val, step, ts):
++def plot_data_over_time(vtk_files_path, kp_val, kd_val, ke_val, step, ts, prefix, output_path, case_name, case_id):
+     """
+     Parse VTK time series in a folder like vtk_files_path/ with files:
+     TAA_aneurysm_random_sigmoidal_4expressions_FINAL_<RUN>.<STEP>.vtk
+     Auto-detects <RUN> so you don't need to hard-code it.
+     """
+ 
+-    # --- Auto-detect prefix and timesteps in this folder ---
+-    # Expect: TAA_aneurysm_random_sigmoidal_4expressions_FINAL_<RUN>.<STEP>.vtk
+-    #run_re = re.compile(r"^TAA_aneurysm_random_sigmoidal_4expressions_FINAL_(\d+)\.(\d+)\.vtk$")
+-    
+-
+-    # Expect: TAA_aneurysm_random_sigmoidal_4expressions_FINAL_<RUN>.<STEP>.vtk
+-    run_re = re.compile(r"^TAA_aneurysm_random_sigmoidal_rupture_vals_(\d+)\.(\d+)\.vtk$")
+-    try:
+-        filenames = os.listdir(vtk_files_path)
+-    except FileNotFoundError:
+-        raise FileNotFoundError(f"Folder not found: {vtk_files_path}")
+-
+-    run_id = None
+-    timesteps = []
+-    for fn in filenames:
+-        m = run_re.match(fn)
+-        if m:
+-            if run_id is None:
+-                run_id = m.group(1)  # the <RUN> number
+-            elif run_id != m.group(1):
+-                # Defensive check: folder should only contain one run id
+-                raise ValueError(f"Mixed run IDs in {vtk_files_path}: {run_id} and {m.group(1)}")
+-            timesteps.append(int(m.group(2)))  # the <STEP> number
+-
+-    if run_id is None or not timesteps:
+-        raise FileNotFoundError(
+-            f"No files like TAA_aneurysm_random_sigmoidal_rupture_vals_<run>.<step>.vtk in {vtk_files_path}"
+-        )
+-
+-#    prefix = f"TAA_aneurysm_random_sigmoidal_4expressions_FINAL_{run_id}."
+-    prefix = f"TAA_aneurysm_random_sigmoidal_rupture_vals_{run_id}."
++    pattern = re.compile(rf"{re.escape(prefix)}(\d+)\.vtk$")
++    timesteps = [int(m.group(1)) for fn in os.listdir(vtk_files_path) if (m := pattern.fullmatch(fn))]
+     max_step = max(timesteps)
+-
+-    # Create the output directory
+-    out_dir = os.path.join("Processed", f"{os.path.basename(vtk_files_path)}_processed")
++    out_dir = str(output_path)
+     os.makedirs(out_dir, exist_ok=True)
+ 
+     # Create a DataFrame header
+@@ -129,66 +98,12 @@
+         # Create the DataFrame and save
+         df = pd.DataFrame(data, columns=headers)
+         formatted_time_value = f"{time_value:04.0f}"
+-        out_name = f"{os.path.basename(vtk_files_path)}_{formatted_time_value}.csv"
++        out_name = f"{case_name}_{formatted_time_value}.csv"
+         out_path = os.path.join(out_dir, out_name)
+         df.to_csv(out_path, index=False, sep=' ')
+         print(f"Wrote {out_path}")
+ 
+-# ---- Driver code ---- #
+-def run_case(arg):
+-    print(arg)
+-    vtk_files_path, kp_val, kd_val, ke_val, step, ts = arg
+-    plot_data_over_time(vtk_files_path, kp_val, kd_val, ke_val, step, ts)
+ 
+-# ---- Main script entry point ----
+ if __name__ == "__main__":
+-    # Note: kp_val/kd_val/ke_val are passed through but not used in this function yet.
+-    input_list = [
+-        """("TAA_aneurysm_7", 0.74, 0.64, 0.55, 20, 0.5),
+-        ("TAA_aneurysm_10", 0.17, 0.68, 0.77, 20, 0.5),
+-        ("TAA_aneurysm_34", 0.72, 0.20, 0.12, 20, 0.5),
+-        ("TAA_aneurysm_35", 0.38, 0.77, 0.35, 20, 0.5),
+-        ("TAA_aneurysm_37", 0.54, 0.06, 0.60, 20, 0.5),
+-        ("TAA_aneurysm_40", 0.57, 0.77, 0.62, 20, 0.5),
+-        ("TAA_aneurysm_42", 0.36, 0.70, 0.65, 20, 0.5),
+-        ("TAA_aneurysm_51", 0.25, 0.21, 0.76, 20, 0.5),
+-        ("TAA_aneurysm_55", 0.71, 0.18, 0.69, 20, 0.5),
+-        ("TAA_aneurysm_58", 0.72, 0.20, 0.33, 20, 0.5),
+-        ("TAA_aneurysm_59", 0.68, 0.10, 0.52, 20, 0.5),
+-        ("TAA_aneurysm_60", 0.02, 0.04, 0.34, 20, 0.5),
+-        ("TAA_aneurysm_62", 0.61, 0.64, 0.53, 20, 0.5),
+-        ("TAA_aneurysm_65", 0.42, 0.31, 0.15, 20, 0.5),
+-        ("TAA_aneurysm_66", 0.57, 0.06, 0.75, 20, 0.5),
+-        ("TAA_aneurysm_67", 0.10, 0.42, 0.40, 20, 0.5),
+-        ("TAA_aneurysm_72", 0.01, 0.19, 0.69, 20, 0.5),
+-        ("TAA_aneurysm_73", 0.25, 0.22, 0.45, 20, 0.5),
+-        ("TAA_aneurysm_74", 0.43, 0.55, 0.73, 20, 0.5),
+-        ("TAA_aneurysm_75", 0.13, 0.54, 0.27, 20, 0.5),
+-        ("TAA_aneurysm_79", 0.06, 0.76, 0.75, 20, 0.5),
+-        ("TAA_aneurysm_81", 0.17, 0.75, 0.42, 20, 0.5),
+-        ("TAA_aneurysm_82", 0.70, 0.18, 0.80, 20, 0.5),
+-        ("TAA_aneurysm_84", 0.74, 0.61, 0.62, 20, 0.5),
+-        ("TAA_aneurysm_88", 0.58, 0.56, 0.26, 20, 0.5),
+-        ("TAA_aneurysm_91", 0.75, 0.67, 0.31, 20, 0.5),
+-        ("TAA_aneurysm_96", 0.60, 0.45, 0.62, 20, 0.5),
+-        ("TAA_aneurysm_99", 0.46, 0.42, 0.46, 20, 0.5),
+-        ("TAA_aneurysm_100", 0.49, 0.24, 0.69, 20, 0.5),
+-        ("TAA_aneurysm_102", 0.48, 0.68, 0.23, 20, 0.5),
+-        ("TAA_aneurysm_107", 0.39, 0.41, 0.56, 20, 0.5),
+-        ("TAA_aneurysm_109", 0.69, 0.62, 0.49, 20, 0.5),
+-        ("TAA_aneurysm_115", 0.50, 0.45, 0.60, 20, 0.5),
+-        ("TAA_aneurysm_116", 0.72, 0.78, 0.24, 20, 0.5),"""
+-        ("TAA_aneurysm_145", 0.5, 0.71, 0.68, 20, 0.5),
+-        ("TAA_aneurysm_146", 0.53, 0.35, 0.74, 20, 0.5),
+-        ("TAA_aneurysm_147", 0.61, 0.52, 0.8, 20, 0.5),
+-        ("TAA_aneurysm_148", 0.56, 0.61, 0.69, 20, 0.5),
+-        ("TAA_aneurysm_149", 0.5, 0.18, 0.52, 20, 0.5),
+-        ("TAA_aneurysm_152", 0.5, 0.04, 0.57, 20, 0.5),
+-        ("TAA_aneurysm_155", 0.62, 0.3, 0.59, 20, 0.5),
+-        ("TAA_aneurysm_158", 0.61, 0.49, 0.79, 20, 0.5),
+-        ("TAA_aneurysm_160", 0.57, 0.29, 0.67, 20, 0.5)
+-    ]
+-
+-    print(f"Running {len(input_list)}")
+-    for arg in input_list:
+-        run_case(arg)+    from batch_original import main
++    main("spreadsheet")

@@ -1,0 +1,83 @@
+--- ORIGINAL/make_appex_random.py
++++ BATCH/make_appex_random.py
+@@ -11,7 +11,7 @@
+ 
+ 
+ # ---- Function Definition ----
+-def plot_data_over_time(vtk_files_path, kp_val, kd_val, ke_val, step, ts):
++def plot_data_over_time(vtk_files_path, kp_val, kd_val, ke_val, step, ts, prefix, output_path, case_name, case_id):
+     """
+     Plot the x-coordinate values of specified point IDs from multiple time series VTK files.
+ 
+@@ -32,14 +32,14 @@
+     # Create a DataFrame with the specified headers
+     headers_appex = ["time", "radius", "thickness", "dilatation", "ref_x", "ref_y", "ref_z", "u_x", "u_y", "u_z", "curr_x", "curr_y", "curr_z", "c_zzzz", "σ_zz", "c_θθθθ", "σ_θθ", "W", "stress_inv", "production", "degradation"]
+ 
+-    directory_path = vtk_files_path + "_processed/"
++    directory_path = str(output_path) + os.sep
+ 
+     # Create the directory if it doesn't exist
+     if not os.path.exists(directory_path):
+         os.makedirs(directory_path)
+ 
+ #    prefix="TAA_aneurysm_random_sigmoidal_rupture_vals_148."
+-    prefix="TAA_aneurysm_rupture_vals_colin_175_v4."
++
+     pattern = re.compile(rf"{re.escape(prefix)}(\d+)\.vtk$")
+     max_step = 0
+ 
+@@ -131,7 +131,7 @@
+ 
+     df_appex = pd.DataFrame(appex_point_data, columns=headers_appex)
+     # Save the DataFrame to a CSV file
+-    df_appex.to_csv(directory_path + "appex_data_148.csv", index=False, sep=' ')
++    df_appex.to_csv(directory_path + f"appex_data_{case_id}.csv", index=False, sep=' ')
+ 
+ 
+ 
+@@ -147,44 +147,7 @@
+ 
+ 
+ 
+-# ---- Driver code ---- #
+ 
+-# ---- Function Definition ----
+-def run_case(arg):
+-    print(arg)
+-    filename, kp_val, kd_val, ke_val, step, ts = arg
+-    plot_data_over_time(filename, kp_val, kd_val, ke_val, step, ts)
+-
+-
+-# ---- Main script entry point ----
+ if __name__ == "__main__":
+-
+-    input_list = [
+-        #("C:\\Users\\Colin Means\\Downloads\\", 0.19, 0.66, 0.18, 20, 0.5)
+-        #("FEFSG_2", 21321, kp_val, kd_val, ke_val, 1, 0.5)
+-        # NEED TO CHANGE step=20 into step=1 for the new runs
+-        #("G:\\TAA_aneurysm_rupture_reruns\\TAA_aneurysm_160\\", 0.57, 0.29, 0.67, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_rupture_reruns\\TAA_aneurysm_145\\", 0.5, 0.71, 0.68, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_rupture_reruns\\TAA_aneurysm_146\\", 0.53, 0.35, 0.74, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_rupture_reruns\\TAA_aneurysm_147\\", 0.61, 0.52, 0.8, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_rupture_reruns\\TAA_aneurysm_148\\", 0.56, 0.61, 0.69, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_rupture_reruns\\TAA_aneurysm_149\\", 0.5, 0.18, 0.52, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_rupture_reruns\\TAA_aneurysm_152\\", 0.5, 0.04, 0.57, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_rupture_reruns\\TAA_aneurysm_155\\", 0.62, 0.3, 0.59, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_rupture_reruns\\TAA_aneurysm_158\\", 0.61, 0.49, 0.79, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_more_ruptures_May2026\\TAA_aneurysm_169_v3_erica\\", 0.74, 0.43, 0.62, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_more_ruptures_May2026\\TAA_aneurysm_170_v2_erica\\", 0.81, 0.72, 0.73, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_more_ruptures_May2026\\TAA_aneurysm_170_v3_pete\\", 0.81, 0.72, 0.73, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_more_ruptures_May2026\\TAA_aneurysm_170_v4_pete\\", 0.81, 0.72, 0.73, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_more_ruptures_May2026\\TAA_aneurysm_170_v5_pete\\", 0.81, 0.72, 0.73, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_more_ruptures_May2026\\TAA_aneurysm_172_v2_pete\\", 0.8, 0.52, 0.51, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_more_ruptures_May2026\\TAA_aneurysm_211_erica\\", 0.74, 0.44, 0.49, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_more_ruptures_May2026\\TAA_aneurysm_216_colin_v2\\", 0.77, 0.47, 0.54, 1, 0.5)
+-        #("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_more_ruptures_May2026\\TAA_aneurysm_216_colin_v3\\", 0.77, 0.47, 0.54, 1, 0.5)
+-        ("G:\\TAA_Aneurysm_Project_2025\\TAA_aneurysm_more_ruptures_May2026\\TAA_aneurysm_175_colin_v4\\", 0.67, 0.15, 0.65, 1, 0.5)
+-    ]
+-
+-    run_case(input_list[0])
+-    #print(f"Running {len(input_list)} cases on {multiprocessing.cpu_count()} CPUs")
+-    #with ProcessPoolExecutor() as executor:
+-    #    list(executor.map(run_case, input_list))+    from batch_original import main
++    main("appex")

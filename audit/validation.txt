@@ -1,0 +1,7 @@
+make_appex_random.py: whole pre-driver code matches original after only explicitly listed signature, discovery and output-path substitutions (AST comparison).
+make_spreadsheet_cwm2.py: whole pre-driver code matches original after only explicitly listed signature, discovery and output-path substitutions (AST comparison).
+All analysis script syntax checks passed.
+Mocked combined dispatch: apex stride 1, spreadsheet stride 20, configuration dt 0.5 and FEB coefficients passed correctly. No VTK numerical processing mocked as a real-data test.
+Missing apex snapshot rejected; spreadsheet skips missing snapshots as original. Apex dt 0.5 is not subjected to rounded spreadsheet-name collision checks.
+Rounded spreadsheet-name collisions rejected.
+LIMITATION: no full real-VTK execution; local PyVista/VTK unavailable.

@@ -1,0 +1,103 @@
+AUDIT OF ORIGINAL-CALCULATION BATCH PACKAGE
+
+Scope and evidence
+Compared the two scripts on the user's Desktop against the batch copies.
+Complete code before the original driver was compared structurally, allowing
+only the explicit substitutions below. Both comparisons passed. Full unified
+diffs and SHA256 fingerprints of originals are in audit/. Originals unmodified.
+No full real-VTK numerical execution was performed: PyVista/VTK unavailable.
+Tests of dispatch used mocked analysis functions, not numerical results.
+
+UNCHANGED CALCULATIONS AND FORMATS
+- Apex: selects maximum displacement norm among every third point from the
+  last available snapshot, then tracks that fixed index at every sampled step.
+- Both: displacement warp; original reference cell center and cylindrical basis;
+  Q.T @ stress @ Q; PyVista cell-to-point conversion and original array indexing.
+- Apex: inner [::3], reshape into 80-point slices, centerline mean, divide apex
+  index by 3 then 81; full 3D centerline distance for radius; reference xy radius;
+  outer index apex+2 and xy thickness. Existing 80/81 inconsistency preserved.
+- Spreadsheet: every third point, xy radius from original axis, original
+  zero-radius/NaN handling. No apex-style centerline substitution.
+- Stiffness acceleration components 2 and 1, stress components 8 and 4,
+  energy velocity component 2, coordinates and displacement unchanged.
+- Stress invariant trace, reference 467.867217540741 and delta_sigma unchanged.
+- Apex production=(1-kp*(1-exp(-time*ke)))*delta_sigma.
+  Apex degradation=(1-kd*(1-exp(-time*ke)))*delta_sigma**2.
+- Time=(snapshot_index-1)*ts. Snapshot 0 excluded from output loops.
+- Apex default steps 1,2,3,...; spreadsheet default steps 1,21,41,... .
+- Original headers, column order, row order, space delimiter, no pandas index,
+  default numeric CSV formatting, and rounded spreadsheet time label preserved.
+- Spreadsheet kp/kd/ke remain unused in numerical calculations.
+- Existing imports, unused arrays and comments in calculation blocks retained.
+
+EVERY INTENTIONAL FUNCTION/DRIVER CHANGE
+1. Both function signatures add prefix, output_path, case_name, case_id.
+   Some added values are unused by one function; no formula depends on them.
+2. Apex hardcoded filename prefix is replaced by discovered prefix.
+3. Spreadsheet's restricted original prefix/run-ID discovery is replaced by
+   the selected prefix and its maximum numeric snapshot suffix.
+4. Apex output directory is supplied by batch instead of vtk_files_path plus
+   _processed/. Hardcoded appex_data_148.csv becomes appex_data_<case_id>.csv.
+5. Spreadsheet output directory is supplied by batch; filename basename is
+   explicit case_name instead of os.path.basename(vtk_files_path). This also
+   avoids empty basename from the trailing slash supplied by batch.
+6. Original run_case functions and hardcoded driver lists are replaced with
+   batch main entry points. Includes removal of the spreadsheet driver's
+   triple-quoted list entry. Cases run serially; originals' commented parallel
+   driver is not activated.
+7. Batch enumerates immediate TAA_* directories, or exact --case selections,
+   instead of old manually specified paths. It does not deduplicate case
+   variants or select preferred simulations; folder contents must be curated.
+8. Each folder must have exactly one recognized <prefix>.<integer>.vtk series.
+   FEB selection prefers <prefix>.feb, otherwise requires exactly one FEB.
+   Files without the numeric VTK naming pattern are ignored during discovery.
+9. First token of configuration.txt supplies positive finite ts instead of a
+   hardcoded tuple. Remaining configuration values are not used or validated.
+10. Leading numeric multiplier from each unique material expression supplies:
+    production_mechanosensitivity_injury_val -> kp
+    degradation_mechanosensitivity_injury_val -> kd
+    elastin_injury_val -> ke
+    No spatial expression or load controller is evaluated. No full validation
+    of injury evolution or historical parameter provenance is performed.
+    Unsupported syntax/ambiguous tags fail. This is extraction, not proof that
+    the values equal every historical hardcoded tuple.
+11. Default output ROOT/Analysis_outputs_original has random_appex_360,
+    Processed/<folder>_processed, metadata/<folder>_<mode>.json. Case IDs strip
+    TAA_ and optional rerun_/aneurysm_; suffixes such as _r remain.
+12. CLI adds root/output/case/mode, dry-run, overwrite, independent sampling
+    overrides. --stride allowed only for single-output mode. Defaults preserve
+    original stride1 apex and stride20 spreadsheet.
+13. New checks reject missing required apex snapshots before calculation;
+    original would fail when reading the missing file. Spreadsheet still skips
+    missing snapshots. Rounded spreadsheet filename collisions and duplicate
+    apex output IDs across selected cases are rejected instead of overwriting.
+14. Existing targeted output files require --overwrite. This does not remove
+    stale output files from earlier settings or unrelated files.
+15. Per-case errors are printed and other cases continue; batch exits nonzero
+    if any fail. Partial outputs may remain; metadata is written after requested
+    processing succeeds, not transactionally with each output file.
+16. Preview prints parameters and selected steps without numerical processing.
+    Metadata records discovered settings and sampling; no new analysis columns.
+
+FIXES DURING THIS AUDIT RELATIVE TO PRIOR BATCH PACKAGE
+- Shared default stride20 replaced with independent defaults1 and20.
+- Removed silent missing-snapshot skipping added to apex.
+- Rounded-name checks apply only to spreadsheet, not apex (dt0.5 apex valid).
+- Added duplicate apex output-name rejection across selected folders.
+- Updated documentation to describe separate sampling accurately.
+Earlier unsolicited rotation, mesh-indexing, radius, reference-stress and injury
+changes in the first package are absent from this audited package.
+
+WHAT MAY STILL CHANGE NUMERIC OUTPUT RELATIVE TO HISTORICAL CSVs
+Different VTK series/content/final snapshot (changes selected apex); different
+config ts (changes time and apex diagnostic columns); FEB coefficients unequal
+to historical tuples (changes apex production/degradation); explicit stride
+changes; PyVista/VTK/pandas/numpy version differences. Identical formulas alone
+cannot establish byte-identical historical results. Current config files do
+not prove settings used when the simulation ran. Original quirks are preserved,
+not scientifically corrected or independently validated by this audit.
+
+VALIDATION
+Whole pre-driver code equivalence after whitelisted non-numerical substitutions;
+syntax; mocked combined dispatch and extracted inputs; missing snapshot and
+spreadsheet filename collision checks. See audit/validation.txt.
